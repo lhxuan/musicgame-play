@@ -46,7 +46,7 @@ small.credit a{color:var(--muted)}
 const H='125aa223ce17f902b48fcd5753a20109af03538ac848f0b1931c0f92aa03613e',K='mg_invite';
 const m=document.getElementById('m'),e=document.getElementById('e'),c=document.getElementById('c');
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function ok(){m.classList.add('on');const n=new URLSearchParams(location.search).get('next');if(n==='2d'||n==='3d')location.replace(n+'/')}
+function ok(){m.classList.add('on');if(!document.getElementById('pf')){const l=document.createElement('link');l.id='pf';l.rel='prefetch';l.href='assets/chipdisko.mp3';document.head.appendChild(l)}const n=new URLSearchParams(location.search).get('next');if(n==='2d'||n==='3d')location.replace(n+'/')}
 if(localStorage.getItem(K)===H)ok();
 const q=new URLSearchParams(location.search).get('code');if(q)c.value=q;
 document.getElementById('f').onsubmit=async ev=>{ev.preventDefault();const v=c.value.trim().toUpperCase();if(!v){e.textContent='请输入邀请码';return}

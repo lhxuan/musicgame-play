@@ -168,7 +168,7 @@ function eventTime(ts) {
 }
 
 async function loadAudio() {
-  const res = await fetch('assets/chipdisko.mp3');
+  const res = await fetch('../assets/chipdisko.mp3');
   const total = +res.headers.get('Content-Length') || 0;
   const parts = []; let got = 0;
   if (res.body && res.body.getReader) {

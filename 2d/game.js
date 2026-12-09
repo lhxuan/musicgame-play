@@ -111,7 +111,7 @@
   let offsetMs = store.get('nl-offset', 0);
 
   async function loadAudio() {
-    const res = await fetch('assets/chipdisko.mp3');
+    const res = await fetch('../assets/chipdisko.mp3');
     const total = +res.headers.get('Content-Length') || 0;
     let got = 0; const parts = [];
     if (res.body && res.body.getReader) {
