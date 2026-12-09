@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script>if(localStorage.getItem('mg_invite')!=='125aa223ce17f902b48fcd5753a20109af03538ac848f0b1931c0f92aa03613e')location.replace('../?next=3d')</script>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>霓虹斩拍 3D 原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 深夜街机厅里的一台新机器，响、亮、干脆
+IDEA: 一段会发光的赛道，节拍就是迎面冲来的霓虹怪
+PICTURE: 透视 3D 轨道占满竖屏，持光刃的角色站在底部，敌人从远处的光环里涌出
+COLOUR and TYPE: 夜紫 #0b0618 铺底，青 #22f0ff、品红 #ff2bd6、酸橙 #c6ff3d 三条轨道，橙 #ff9a2b 长条；Chakra Petch 数字 + 系统中文黑体
+LAYOUT: 手机上全屏；桌面上居中一块 9:16 屏幕
+*/
+:root{color-scheme:dark;--bg:#05020c;--ink:#f3eaff;--muted:#b6a6d6;--cy:#22f0ff;--mg:#ff2bd6;--li:#c6ff3d;--or:#ff9a2b;--panel:#0b0618}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#2a0f4a 0%,var(--bg) 62%);color:var(--ink);font:16px/1.5 "PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow:hidden;display:grid;place-items:center;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.num{font-family:"Chakra Petch","PingFang SC","Noto Sans SC",system-ui,sans-serif}
+#stage{position:relative;height:100%;max-height:100dvh;aspect-ratio:9/16;max-width:100vw;overflow:hidden;background:var(--panel);box-shadow:0 0 0 1px #3a1d63,0 0 60px #ff2bd622,0 30px 80px #0009}
+@media (max-aspect-ratio:9/16){#stage{width:100vw;aspect-ratio:auto;height:100dvh}}
+@media (min-width:700px){#stage{border-radius:28px;height:min(94dvh,900px)}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(80% 50% at 50% 72%,#fff6 0%,transparent 70%)}
+#flash.miss{background:radial-gradient(120% 90% at 50% 60%,transparent 40%,#ff1f4a88 100%)}
+.hud{position:absolute;inset:0;pointer-events:none;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top))}
+.bar{height:4px;border-radius:2px;background:#ffffff1f;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cy),var(--mg))}
+.toprow{display:flex;align-items:center;gap:10px;margin-top:8px}
+.score{margin-left:auto;text-align:right;line-height:1}
+.score b{font-size:28px;font-weight:700;display:block;text-shadow:0 0 12px #ff2bd6aa}
+.score small{font-size:13px;color:var(--muted)}
+.icon{pointer-events:auto;width:44px;height:44px;border-radius:14px;border:1px solid #ffffff2a;background:#0b0618cc;color:var(--ink);font-size:18px;cursor:pointer}
+.combo{position:absolute;left:0;right:0;top:14%;text-align:center;line-height:1;opacity:0;transition:opacity .2s}
+.combo b{font-size:64px;font-weight:700;display:block;color:#fff;text-shadow:0 0 18px var(--cy),0 0 40px var(--mg)}
+.combo small{font-size:14px;letter-spacing:.2em;color:var(--muted)}
+.judge{position:absolute;left:0;right:0;top:44%;text-align:center;font-size:30px;font-weight:700;opacity:0;text-shadow:0 0 14px currentColor}
+.judge small{display:block;font-size:13px;font-weight:500;opacity:.8}
+.mode{position:absolute;left:14px;bottom:max(12px,env(safe-area-inset-bottom));font-size:13px;color:var(--muted)}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;padding:28px 24px;gap:14px;background:linear-gradient(#0b0618b0,#0b0618f2 55%);overflow-y:auto}
+.screen.on{display:flex}
+h1{font-size:48px;line-height:1.05;margin:0;font-weight:700;text-wrap:balance;text-shadow:0 0 18px #ff2bd6,0 0 2px #fff}
+h1 span{display:block;font-size:16px;font-weight:500;color:var(--muted);margin-top:8px;text-shadow:none;font-family:"PingFang SC","Noto Sans SC",system-ui,sans-serif}
+h2{font-size:34px;line-height:1.05;margin:0;text-shadow:0 0 14px #22f0ff}
+p{margin:0;color:var(--muted);font-size:14px}
+.song{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:#ffffff0d;border:1px solid #ffffff1a}
+.disc{width:48px;height:48px;border-radius:50%;flex:none;background:radial-gradient(circle,#0b0618 0 18%,var(--mg) 19% 30%,#22f0ff55 31% 36%,#1a0c33 37% 100%);box-shadow:0 0 16px #ff2bd666}
+.song b{display:block}
+.lbl{font-size:13px;color:var(--muted);margin-bottom:-6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{min-height:48px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff0d;color:var(--ink);font:600 16px/1.1 "PingFang SC","Noto Sans SC",system-ui,sans-serif;cursor:pointer}
+.seg button small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:3px}
+.seg button[aria-pressed=true]{border-color:var(--cy);background:#22f0ff1f;box-shadow:0 0 14px #22f0ff55 inset}
+button.big{min-height:58px;border-radius:16px;border:0;font:700 19px/1.1 "PingFang SC","Noto Sans SC",system-ui,sans-serif;cursor:pointer;color:#12051f;background:linear-gradient(90deg,var(--cy),var(--mg));box-shadow:0 0 24px #ff2bd666}
+button.big.ghost{background:#ffffff14;color:var(--ink);box-shadow:none;border:1px solid #ffffff2a}
+button.big small{display:block;font-size:12px;font-weight:500;opacity:.75;margin-top:4px}
+button:disabled{opacity:.5;cursor:wait}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted)}
+.row input[type=range]{flex:1;accent-color:var(--mg);height:44px}
+.row input[type=checkbox]{width:22px;height:22px;accent-color:var(--mg)}
+.row output{width:64px;text-align:right;color:var(--ink);white-space:nowrap}
+.how{font-size:13px;color:var(--muted);display:grid;gap:4px}
+.how b{color:var(--ink);font-weight:600}
+.dot{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.credit{font-size:12px;color:#8f7fb0}
+.credit a{color:#c9b8ee}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.stats div{background:#ffffff0d;border-radius:12px;padding:8px 4px}
+.stats b{display:block;font-size:22px}
+.stats small{font-size:12px;color:var(--muted)}
+.rank{font-size:84px;line-height:1;font-weight:700;text-align:center;text-shadow:0 0 24px var(--mg),0 0 4px #fff}
+#loadmsg{font-size:13px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="flash"></div>
+  <div class="hud" id="hud" style="display:none">
+    <div class="bar"><i id="prog"></i></div>
+    <div class="toprow">
+      <button class="icon" id="pauseBtn" aria-label="暂停">❚❚</button>
+      <div class="score"><b class="num" id="score">0</b><small id="acc">准确率 100%</small></div>
+    </div>
+    <div class="combo" id="combo"><b class="num" id="comboN">0</b><small>连击</small></div>
+    <div class="judge" id="judge"></div>
+    <div class="mode" id="modeTxt"></div>
+  </div>
+
+  <section class="screen on" id="menu">
+    <h1>霓虹斩拍<span>踩着节拍，一刀把冲过来的霓虹怪劈飞</span></h1>
+    <div class="song"><div class="disc"></div><div><b>Mortimer's Chipdisko</b><p>Lukas Nystrand · 136 BPM · 2:38</p></div></div>
+    <div class="lbl">轨道</div>
+    <div class="seg" id="laneSeg">
+      <button data-v="3" aria-pressed="true">三轨<small>左中右三区</small></button>
+      <button data-v="2" aria-pressed="false">双轨<small>左右两区</small></button>
+    </div>
+    <div class="lbl">难度</div>
+    <div class="seg" id="diffSeg">
+      <button data-v="easy" aria-pressed="true">简单<small id="easyInfo">载入中</small></button>
+      <button data-v="hard" aria-pressed="false">困难<small id="hardInfo">载入中</small></button>
+    </div>
+    <button class="big" id="startBtn" disabled>开始<small id="loadmsg">加载音乐…</small></button>
+    <div class="how">
+      <div><b>点</b>屏幕上对应轨道的区域，敌人到达发光的判定线时出刀</div>
+      <div><span class="dot" style="background:var(--or)"></span><b>橙色长条</b>按住不放，直到尾巴过线再松手</div>
+      <div>键盘：三轨 <b>A S D</b> 或 <b>← ↓ →</b>，双轨 <b>F J</b> 或 <b>← →</b>，暂停 <b>Esc</b></div>
+    </div>
+    <label class="row"><input type="checkbox" id="autoChk"> 自动演示（看标准打法）</label>
+    <label class="row">延迟校准 <input type="range" id="offset" min="-200" max="200" step="5" value="0"><output id="offsetOut" class="num">0 ms</output></label>
+    <p class="credit">音乐 “Mortimer's Chipdisko” 作者 Lukas Nystrand（Mortimer Twang），出自开源游戏 <a href="https://github.com/SuperTux/supertux" target="_blank" rel="noopener">SuperTux</a>，以 <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA</a> 使用。3D 引擎 three.js（MIT）。角色、敌人、音效和代码均为原创。</p>
+  </section>
+
+  <section class="screen" id="pause">
+    <h2>暂停</h2>
+    <div class="btns">
+      <button class="big" id="resumeBtn">继续</button>
+      <button class="big ghost" id="quitBtn">回到选单</button>
+    </div>
+  </section>
+
+  <section class="screen" id="result">
+    <div class="rank num" id="rank">S</div>
+    <h2 style="text-align:center"><span class="num" id="rScore">0</span></h2>
+    <p style="text-align:center" id="rLine"></p>
+    <div class="stats">
+      <div><b class="num" id="rP">0</b><small>完美</small></div>
+      <div><b class="num" id="rG">0</b><small>很好</small></div>
+      <div><b class="num" id="rO">0</b><small>不错</small></div>
+      <div><b class="num" id="rM">0</b><small>失误</small></div>
+    </div>
+    <p id="rHint" style="text-align:center"></p>
+    <div class="btns">
+      <button class="big" id="againBtn">再来一次</button>
+      <button class="big ghost" id="menuBtn">回到选单</button>
+    </div>
+  </section>
+</div>
+<script src="chart.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>

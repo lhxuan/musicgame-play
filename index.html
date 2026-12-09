@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>音游试玩</title>
+<style>
+:root{color-scheme:dark;--bg:#07040f;--ink:#f3eaff;--muted:#b6a6d6;--cy:#22f0ff;--mg:#ff2bd6;--yel:#ffd23f}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 80% at 50% 0%,#24124a 0%,var(--bg) 62%);color:var(--ink);font:16px/1.5 "PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;display:grid;place-items:center;padding:24px;padding-top:max(24px,env(safe-area-inset-top));-webkit-tap-highlight-color:transparent}
+main{width:100%;max-width:400px;display:grid;gap:16px}
+h1{font-size:34px;line-height:1.1;margin:0}
+p{margin:0;color:var(--muted);font-size:14px}
+input{width:100%;min-height:56px;border-radius:16px;border:1px solid #ffffff33;background:#ffffff0f;color:var(--ink);font:700 24px/1 ui-monospace,Menlo,monospace;letter-spacing:.3em;text-align:center;text-transform:uppercase}
+input:focus{outline:2px solid var(--cy);outline-offset:2px}
+button{width:100%;min-height:56px;border-radius:16px;border:0;font:700 18px/1.1 inherit;cursor:pointer;color:#12051f;background:linear-gradient(90deg,var(--cy),var(--mg))}
+.err{color:#ff7a8a;min-height:1.5em}
+.pick{display:none;gap:12px}
+.on .pick{display:grid}.on form{display:none}
+a.card{display:block;padding:18px;border-radius:18px;text-decoration:none;color:var(--ink);background:#ffffff0d;border:1px solid #ffffff22}
+a.card b{font-size:20px;display:block}
+a.card.d2{border-color:var(--yel)}a.card.d3{border-color:var(--mg)}
+small.credit{color:var(--muted);font-size:12px;line-height:1.6}
+small.credit a{color:var(--muted)}
+</style>
+</head>
+<body>
+<main id="m">
+  <h1>音游试玩</h1>
+  <form id="f" autocomplete="off">
+    <p style="margin-bottom:12px">请输入邀请码</p>
+    <input id="c" maxlength="12" inputmode="latin" autocapitalize="characters" spellcheck="false" aria-label="邀请码">
+    <p class="err" id="e" role="alert"></p>
+    <button type="submit">进入</button>
+  </form>
+  <div class="pick">
+    <p>选一个版本开始。建议戴耳机、竖屏游玩。</p>
+    <a class="card d2" href="2d/"><b>夜跑节拍（2D）</b><p>双轨 / 三轨点击，打飞迎面冲来的敌人</p></a>
+    <a class="card d3" href="3d/"><b>霓虹斩拍（3D）</b><p>霓虹轨道 + 光刃斩击，三轨 / 双轨</p></a>
+  </div>
+  <small class="credit">音乐 “Mortimer's Chipdisko”，作者 Lukas Nystrand（Mortimer Twang），出自开源游戏 <a href="https://github.com/SuperTux/supertux" target="_blank" rel="noopener">SuperTux</a>，以 <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA</a> 授权使用。3D 版使用 three.js（MIT）。</small>
+</main>
+<script>
+const H='125aa223ce17f902b48fcd5753a20109af03538ac848f0b1931c0f92aa03613e',K='mg_invite';
+const m=document.getElementById('m'),e=document.getElementById('e'),c=document.getElementById('c');
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function ok(){m.classList.add('on');const n=new URLSearchParams(location.search).get('next');if(n==='2d'||n==='3d')location.replace(n+'/')}
+if(localStorage.getItem(K)===H)ok();
+const q=new URLSearchParams(location.search).get('code');if(q)c.value=q;
+document.getElementById('f').onsubmit=async ev=>{ev.preventDefault();const v=c.value.trim().toUpperCase();if(!v){e.textContent='请输入邀请码';return}
+ if(await sha('musicgame:'+v)===H){localStorage.setItem(K,H);e.textContent='';ok()}else{e.textContent='邀请码不对，再检查一下';c.select()}};
+</script>
+</body>
+</html>
