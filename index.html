@@ -30,8 +30,8 @@ small.credit a{color:var(--muted)}
 <main id="m">
   <h1>音游试玩</h1>
   <form id="f" autocomplete="off">
-    <p style="margin-bottom:12px">请输入邀请码</p>
-    <input id="c" maxlength="12" inputmode="latin" autocapitalize="characters" spellcheck="false" aria-label="邀请码">
+    <p style="margin-bottom:12px">请输入 4 位数字邀请码</p>
+    <input id="c" maxlength="4" inputmode="numeric" pattern="[0-9]*" spellcheck="false" aria-label="邀请码">
     <p class="err" id="e" role="alert"></p>
     <button type="submit">进入</button>
   </form>
@@ -43,7 +43,7 @@ small.credit a{color:var(--muted)}
   <small class="credit">音乐 “Mortimer's Chipdisko”，作者 Lukas Nystrand（Mortimer Twang），出自开源游戏 <a href="https://github.com/SuperTux/supertux" target="_blank" rel="noopener">SuperTux</a>，以 <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA</a> 授权使用。3D 版使用 three.js（MIT）。</small>
 </main>
 <script>
-const H='125aa223ce17f902b48fcd5753a20109af03538ac848f0b1931c0f92aa03613e',K='mg_invite';
+const H='f7eb39a3fb7fe780c4039413e2c57f6cac91ba6060e150ba907a267bedb25b08',K='mg_invite';
 const m=document.getElementById('m'),e=document.getElementById('e'),c=document.getElementById('c');
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function ok(){m.classList.add('on');if(!document.getElementById('pf')){const l=document.createElement('link');l.id='pf';l.rel='prefetch';l.href='assets/chipdisko.mp3';document.head.appendChild(l)}const n=new URLSearchParams(location.search).get('next');if(n==='2d'||n==='3d')location.replace(n+'/')}

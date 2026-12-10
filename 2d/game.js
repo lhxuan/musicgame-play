@@ -26,12 +26,25 @@
   };
 
   // ---------- 音频 ----------
+  // iOS: 改成 "playback", 不受静音键影响, 按媒体音量播放
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
   const AC = new (window.AudioContext || window.webkitAudioContext)();
-  const musicGain = AC.createGain(); musicGain.gain.value = 0.75; musicGain.connect(AC.destination);
-  // 音效总线: 轻微失真让打击更脆, 再压缩防爆音
+  // 总线: 音乐 (已做响度处理, 约 -11 LUFS) 和音效混在一起后过一个快速限幅器, 防止破音
+  const limiter = AC.createDynamicsCompressor();
+  limiter.threshold.value = -2; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.001; limiter.release.value = 0.08;
+  limiter.connect(AC.destination);
+  const MUSIC_VOL = 0.9;
+  const musicGain = AC.createGain(); musicGain.gain.value = MUSIC_VOL; musicGain.connect(limiter);
+  function duck(depth, rel) {
+    const t = AC.currentTime, p = musicGain.gain;
+    p.cancelScheduledValues(t); p.setValueAtTime(p.value, t);
+    p.linearRampToValueAtTime(MUSIC_VOL * depth, t + 0.006); p.linearRampToValueAtTime(MUSIC_VOL, t + rel);
+  }
+  // 音效总线: 轻微失真让打击更脆, 再压缩收住峰值, 推响后和音乐一起进限幅器
   const comp = AC.createDynamicsCompressor();
-  comp.threshold.value = -10; comp.ratio.value = 4; comp.attack.value = 0.002; comp.release.value = 0.12;
-  comp.connect(AC.destination);
+  comp.threshold.value = -14; comp.knee.value = 6; comp.ratio.value = 6; comp.attack.value = 0.001; comp.release.value = 0.1;
+  const sfxOut = AC.createGain(); sfxOut.gain.value = 1.4;
+  comp.connect(sfxOut); sfxOut.connect(limiter);
   const shaper = AC.createWaveShaper();
   { const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * 2.2); } shaper.curve = c; }
   const sfx = AC.createGain(); sfx.gain.value = 0.9; sfx.connect(shaper); shaper.connect(comp);
@@ -60,19 +73,25 @@
     s.connect(f); env(f, t0, peak, dur); s.start(t0, Math.random() * 0.5); s.stop(t0 + dur + 0.02);
   }
   const SND = {
-    // 普通打击: 底鼓式的身体 + 拳击的 "啪" + 高频碎响
+    // 普通打击: 底鼓式的身体 + 手机外放也听得见的中频 "砰" + 点击瞬态 + 拳击的 "啪" + 高频碎响
     hit(pitch = 1) {
       const t = AC.currentTime;
       osc('sine', 190 * pitch, 48, t, 0.22, 1.0);
+      osc('triangle', 480 * pitch, 110, t, 0.1, 0.7);
       osc('triangle', 95 * pitch, 40, t, 0.12, 0.5);
-      noise(t, 0.05, 0.9, 'bandpass', 2200 * pitch, 0.9);
+      noise(t, 0.012, 1.0, 'highpass', 2200);
+      noise(t, 0.07, 0.95, 'bandpass', 2000 * pitch, 0.8);
       noise(t, 0.03, 0.35, 'highpass', 6000);
+      duck(0.55, 0.15);
     },
     // 重击: 更低更长, 加一层轰鸣和镲
     big() {
       const t = AC.currentTime;
       osc('sine', 150, 36, t, 0.45, 1.0);
       osc('sine', 60, 40, t, 0.5, 0.7);
+      osc('triangle', 420, 90, t, 0.18, 0.8);
+      noise(t, 0.015, 1.0, 'highpass', 2000);
+      duck(0.4, 0.3);
       noise(t, 0.22, 0.8, 'lowpass', 900);
       noise(t, 0.06, 0.9, 'bandpass', 1500, 0.7);
       noise(t, 0.5, 0.22, 'highpass', 5500);
@@ -148,6 +167,16 @@
   let state = 'menu', diff = 'easy', auto = false;
   let notes = [], nextMiss = 0, stats, player, fx, flyers, judgeTxt, laneFlash, lastT = 0;
   let shake = 0, freezeUntil = 0, fever = 0, feverEnd = -1;
+  // 震动: 安卓 navigator.vibrate; iOS 18+ 在点击事件里切换 <input switch> 会有系统轻触反馈
+  const iosSwitch = (() => {
+    if (navigator.vibrate) return null;
+    const lb = document.createElement('label'), inp = document.createElement('input');
+    inp.type = 'checkbox'; inp.setAttribute('switch', ''); lb.append(inp);
+    lb.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    lb.setAttribute('aria-hidden', 'true'); document.body.append(lb);
+    return lb;
+  })();
+  function buzz(ms) { if (auto) return; try { if (navigator.vibrate) navigator.vibrate(ms); else if (iosSwitch) iosSwitch.click(); } catch {} }
   const N = () => mode;
 
   function reset() {
@@ -216,8 +245,8 @@
     const big = best.type === 'big';
     addScore((grade === 'perfect' ? 300 : 150) * (big ? 2 : 1), now);
     gainFever(grade === 'perfect' ? 3 : 1.5, now);
-    if (big) { SND.big(); shake = Math.max(shake, 10); freezeUntil = performance.now() + 90; }
-    else { SND.hit(1 + lane * 0.08); shake = Math.max(shake, grade === 'perfect' ? 4 : 2.5); freezeUntil = performance.now() + 45; }
+    if (big) { SND.big(); shake = Math.max(shake, 13); freezeUntil = performance.now() + 90; buzz(35); }
+    else { SND.hit(1 + lane * 0.08); shake = Math.max(shake, grade === 'perfect' ? 6 : 3.5); freezeUntil = performance.now() + 50; buzz(grade === 'perfect' ? 20 : 12); }
     if (best.type === 'hold') { best.hit = null; best.holding = grade; best.snd = SND.holdStart(lane); best.tick = now; }
     else knock(best);
     burst(best, colorOf(best));
@@ -235,7 +264,7 @@
   function hurt(v, t) {
     if (auto) v = 0;
     stats.hp = Math.max(0, stats.hp - v);
-    player.hurtAt = t; shake = Math.max(shake, 5); SND.miss();
+    player.hurtAt = t; shake = Math.max(shake, 6); SND.miss(); buzz(50);
     updateHud();
     if (stats.hp <= 0 && !stats.failed) { stats.failed = true; setTimeout(() => finish(true), 400); }
   }

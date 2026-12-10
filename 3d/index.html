@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>if(localStorage.getItem('mg_invite')!=='125aa223ce17f902b48fcd5753a20109af03538ac848f0b1931c0f92aa03613e')location.replace('../?next=3d')</script>
+<script>if(localStorage.getItem('mg_invite')!=='f7eb39a3fb7fe780c4039413e2c57f6cac91ba6060e150ba907a267bedb25b08')location.replace('../?next=3d')</script>
 <meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -26,6 +26,8 @@ body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#2a0f4a 0%,var(--bg)
 @media (min-width:700px){#stage{border-radius:28px;height:min(94dvh,900px)}}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(80% 50% at 50% 72%,#fff6 0%,transparent 70%)}
+#edge{position:absolute;inset:0;pointer-events:none;opacity:0;--c:#22f0ff;box-shadow:inset 0 0 70px 18px var(--c);background:linear-gradient(to top,color-mix(in srgb,var(--c) 30%,transparent),transparent 30%)}
+.mile{position:absolute;left:0;right:0;top:27%;text-align:center;font-size:40px;font-weight:700;opacity:0;color:#fff6c8;text-shadow:0 0 16px #ff9a2b,0 0 40px #ff2bd6;pointer-events:none}
 #flash.miss{background:radial-gradient(120% 90% at 50% 60%,transparent 40%,#ff1f4a88 100%)}
 .hud{position:absolute;inset:0;pointer-events:none;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top))}
 .bar{height:4px;border-radius:2px;background:#ffffff1f;overflow:hidden}
@@ -38,7 +40,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .combo{position:absolute;left:0;right:0;top:14%;text-align:center;line-height:1;opacity:0;transition:opacity .2s}
 .combo b{font-size:64px;font-weight:700;display:block;color:#fff;text-shadow:0 0 18px var(--cy),0 0 40px var(--mg)}
 .combo small{font-size:14px;letter-spacing:.2em;color:var(--muted)}
-.judge{position:absolute;left:0;right:0;top:44%;text-align:center;font-size:30px;font-weight:700;opacity:0;text-shadow:0 0 14px currentColor}
+.judge{position:absolute;left:0;right:0;top:44%;text-align:center;font-size:38px;font-weight:700;opacity:0;text-shadow:0 0 14px currentColor,0 2px 0 #0008;letter-spacing:.06em}
+.judge.pf{color:#fff!important;text-shadow:0 0 10px #fff,0 0 22px var(--cy),0 0 40px var(--mg)}
 .judge small{display:block;font-size:13px;font-weight:500;opacity:.8}
 .mode{position:absolute;left:14px;bottom:max(12px,env(safe-area-inset-bottom));font-size:13px;color:var(--muted)}
 .screen{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;padding:28px 24px;gap:14px;background:linear-gradient(#0b0618b0,#0b0618f2 55%);overflow-y:auto}
@@ -81,6 +84,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <body>
 <div id="stage">
   <canvas id="cv"></canvas>
+  <div id="edge"></div>
   <div id="flash"></div>
   <div class="hud" id="hud" style="display:none">
     <div class="bar"><i id="prog"></i></div>
@@ -89,6 +93,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <div class="score"><b class="num" id="score">0</b><small id="acc">准确率 100%</small></div>
     </div>
     <div class="combo" id="combo"><b class="num" id="comboN">0</b><small>连击</small></div>
+    <div class="mile num" id="mile"></div>
     <div class="judge" id="judge"></div>
     <div class="mode" id="modeTxt"></div>
   </div>
@@ -113,8 +118,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <div>键盘：三轨 <b>A S D</b> 或 <b>← ↓ →</b>，双轨 <b>F J</b> 或 <b>← →</b>，暂停 <b>Esc</b></div>
     </div>
     <label class="row"><input type="checkbox" id="autoChk"> 自动演示（看标准打法）</label>
+    <label class="row">音乐音量 <input type="range" id="musicVol" min="0" max="1" step="0.05"><output id="musicOut" class="num"></output></label>
+    <label class="row">打击音量 <input type="range" id="sfxVol" min="0" max="1" step="0.05"><output id="sfxOut" class="num"></output></label>
+    <label class="row"><input type="checkbox" id="hapChk"> 击中时震动（安卓；iPhone 需 iOS 18 以上）</label>
+    <div class="row">角色 <button class="icon" id="charBtn" style="width:auto;padding:0 14px;font-size:14px">换 VRM 模型…</button><button class="icon" id="charReset" style="width:auto;padding:0 14px;font-size:14px">默认</button><input type="file" id="charFile" accept=".vrm,.glb,.gltf" hidden></div>
+    <p id="charMsg" class="credit"></p>
     <label class="row">延迟校准 <input type="range" id="offset" min="-200" max="200" step="5" value="0"><output id="offsetOut" class="num">0 ms</output></label>
-    <p class="credit">音乐 “Mortimer's Chipdisko” 作者 Lukas Nystrand（Mortimer Twang），出自开源游戏 <a href="https://github.com/SuperTux/supertux" target="_blank" rel="noopener">SuperTux</a>，以 <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA</a> 使用。3D 引擎 three.js（MIT）。角色、敌人、音效和代码均为原创。</p>
+    <p class="credit">音乐 “Mortimer's Chipdisko” 作者 Lukas Nystrand（Mortimer Twang），出自开源游戏 <a href="https://github.com/SuperTux/supertux" target="_blank" rel="noopener">SuperTux</a>，以 <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA</a> 使用。3D 引擎 three.js（MIT），VRM 加载 three-vrm（MIT）。默认角色基于 pixiv 的 VRoid 样例模型 VRM1_Constraint_Twist_Sample（允许改编和再分发，无需署名）改成龙娘造型。敌人、场景、音效和代码均为原创。</p>
   </section>
 
   <section class="screen" id="pause">
